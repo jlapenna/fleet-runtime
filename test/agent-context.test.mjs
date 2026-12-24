@@ -47,8 +47,3 @@ test('architecture records the neutral package boundary', async () => {
     assert.match(architecture, new RegExp(concept.replaceAll('.', '\\.'), 'i'));
   }
 });
-
-test('negative fixtures violate the contract', () => {
-  assert.ok(Buffer.byteLength('x'.repeat(14 * 1024 + 1)) > 14 * 1024);
-  assert.match('pnpm publish', /pnpm publish/);
-});

@@ -77,17 +77,24 @@ export class Logger {
     getLevel() {
         return this.level;
     }
+    isStructured() {
+        return Boolean(this.options.isOnGoogleCloud?.() || this.options.forceStructuredLogging?.());
+    }
+    emitStructured(severity, message, fields, enrich = true) {
+        const enrichment = enrich ? logEnricher() : {};
+        console.log(JSON.stringify({
+            severity: severity.toUpperCase(),
+            message,
+            ...fields,
+            ...(enrichment.traceId ? { 'logging.googleapis.com/trace': enrichment.traceId } : {}),
+            ...(enrichment.requestUrl ? { httpRequest: { requestUrl: enrichment.requestUrl } } : {}),
+            ...(enrichment.userId ? { userId: enrichment.userId } : {}),
+            ...(enrichment.action ? { action: enrichment.action } : {}),
+        }));
+    }
     log(severity, ...args) {
-        if (this.options.isOnGoogleCloud?.() || this.options.forceStructuredLogging?.()) {
-            const enrichment = logEnricher();
-            console.log(JSON.stringify({
-                severity: severity.toUpperCase(),
-                message: logFormatter(args),
-                ...(enrichment.traceId ? { 'logging.googleapis.com/trace': enrichment.traceId } : {}),
-                ...(enrichment.requestUrl ? { httpRequest: { requestUrl: enrichment.requestUrl } } : {}),
-                ...(enrichment.userId ? { userId: enrichment.userId } : {}),
-                ...(enrichment.action ? { action: enrichment.action } : {}),
-            }));
+        if (this.isStructured()) {
+            this.emitStructured(severity, logFormatter(args));
             return;
         }
         console[severity === 'info' ? 'log' : severity](...args);
@@ -100,22 +107,8 @@ export class Logger {
         if (!shouldLog(this.level, severity))
             return;
         const safeFields = Object.fromEntries(Object.entries(fields).filter(([key]) => !RESERVED_STRUCTURED_KEYS.has(key)));
-        if (this.options.isOnGoogleCloud?.() ||
-            this.options.forceStructuredLogging?.()) {
-            const enrichment = options.enrich === false ? {} : logEnricher();
-            console.log(JSON.stringify({
-                severity: severity.toUpperCase(),
-                message,
-                ...safeFields,
-                ...(enrichment.traceId
-                    ? { 'logging.googleapis.com/trace': enrichment.traceId }
-                    : {}),
-                ...(enrichment.requestUrl
-                    ? { httpRequest: { requestUrl: enrichment.requestUrl } }
-                    : {}),
-                ...(enrichment.userId ? { userId: enrichment.userId } : {}),
-                ...(enrichment.action ? { action: enrichment.action } : {}),
-            }));
+        if (this.isStructured()) {
+            this.emitStructured(severity, message, safeFields, options.enrich !== false);
             return;
         }
         console[severity === 'info' ? 'log' : severity](message, safeFields);

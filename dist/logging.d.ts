@@ -25,6 +25,8 @@ export declare class Logger {
     });
     static getLogLevel(): LogLevel;
     getLevel(): LogLevel;
+    private isStructured;
+    private emitStructured;
     private log;
     /**
      * Emits machine-readable top-level fields in structured environments.
