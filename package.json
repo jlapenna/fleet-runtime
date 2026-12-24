@@ -37,7 +37,7 @@
     "test": "pnpm run build && node --test test/*.test.mjs"
   },
   "peerDependencies": {
-    "@testing-library/jest-dom": "^7.0.0 || ^8.0.0",
+    "@testing-library/jest-dom": "^8.0.0",
     "@testing-library/react": "^16.0.0",
     "vitest": "^5.0.0"
   },
