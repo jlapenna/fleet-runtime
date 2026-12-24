@@ -33,13 +33,13 @@ const MAX_CAUSE_CHAIN_DEPTH = 5;
 function formatErrorWithCauses(error: Error): string {
   const lines = [error.stack || error.message];
   const seen = new Set<unknown>([error]);
-  let cause: unknown = (error as { cause?: unknown }).cause;
+  let cause: unknown = error.cause;
   let depth = 0;
   while (cause !== undefined && depth < MAX_CAUSE_CHAIN_DEPTH) {
     if (seen.has(cause)) break;
     seen.add(cause);
     lines.push(`Caused by: ${cause instanceof Error ? cause.stack || cause.message : String(cause)}`);
-    cause = cause instanceof Error ? (cause as { cause?: unknown }).cause : undefined;
+    cause = cause instanceof Error ? cause.cause : undefined;
     depth += 1;
   }
   return lines.join('\n');
@@ -100,19 +100,33 @@ export class Logger {
     return this.level;
   }
 
+  private isStructured(): boolean {
+    return Boolean(this.options.isOnGoogleCloud?.() || this.options.forceStructuredLogging?.());
+  }
+
+  private emitStructured(
+    severity: LogLevel,
+    message: string,
+    fields?: StructuredLogFields,
+    enrich = true,
+  ): void {
+    const enrichment = enrich ? logEnricher() : {};
+    console.log(
+      JSON.stringify({
+        severity: severity.toUpperCase(),
+        message,
+        ...fields,
+        ...(enrichment.traceId ? { 'logging.googleapis.com/trace': enrichment.traceId } : {}),
+        ...(enrichment.requestUrl ? { httpRequest: { requestUrl: enrichment.requestUrl } } : {}),
+        ...(enrichment.userId ? { userId: enrichment.userId } : {}),
+        ...(enrichment.action ? { action: enrichment.action } : {}),
+      }),
+    );
+  }
+
   private log(severity: LogLevel, ...args: unknown[]): void {
-    if (this.options.isOnGoogleCloud?.() || this.options.forceStructuredLogging?.()) {
-      const enrichment = logEnricher();
-      console.log(
-        JSON.stringify({
-          severity: severity.toUpperCase(),
-          message: logFormatter(args),
-          ...(enrichment.traceId ? { 'logging.googleapis.com/trace': enrichment.traceId } : {}),
-          ...(enrichment.requestUrl ? { httpRequest: { requestUrl: enrichment.requestUrl } } : {}),
-          ...(enrichment.userId ? { userId: enrichment.userId } : {}),
-          ...(enrichment.action ? { action: enrichment.action } : {}),
-        }),
-      );
+    if (this.isStructured()) {
+      this.emitStructured(severity, logFormatter(args));
       return;
     }
     console[severity === 'info' ? 'log' : severity](...args);
@@ -135,26 +149,8 @@ export class Logger {
         ([key]) => !RESERVED_STRUCTURED_KEYS.has(key),
       ),
     );
-    if (
-      this.options.isOnGoogleCloud?.() ||
-      this.options.forceStructuredLogging?.()
-    ) {
-      const enrichment = options.enrich === false ? {} : logEnricher();
-      console.log(
-        JSON.stringify({
-          severity: severity.toUpperCase(),
-          message,
-          ...safeFields,
-          ...(enrichment.traceId
-            ? { 'logging.googleapis.com/trace': enrichment.traceId }
-            : {}),
-          ...(enrichment.requestUrl
-            ? { httpRequest: { requestUrl: enrichment.requestUrl } }
-            : {}),
-          ...(enrichment.userId ? { userId: enrichment.userId } : {}),
-          ...(enrichment.action ? { action: enrichment.action } : {}),
-        }),
-      );
+    if (this.isStructured()) {
+      this.emitStructured(severity, message, safeFields, options.enrich !== false);
       return;
     }
     console[severity === 'info' ? 'log' : severity](message, safeFields);
