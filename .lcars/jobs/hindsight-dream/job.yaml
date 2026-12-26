@@ -1,0 +1,15 @@
+version: 1
+uses: hindsight-dream
+triggers:
+  manual: true
+  schedule:
+    cron: '40 22 * * *'
+    timezone: America/Los_Angeles
+with:
+  claims: >-
+    public subpaths and their consumer contracts, environment values and
+    structured logging
+  instructions: >-
+    This repository is public: keep private repository names, hosts and
+    addresses out of commits and PRs. Other repositories import this package,
+    so keep its public contract.
