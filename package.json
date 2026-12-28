@@ -4,7 +4,7 @@
   "private": false,
   "description": "Neutral runtime primitives shared by first-party fleet applications.",
   "license": "MIT",
-  "packageManager": "pnpm@12.30.1",
+  "packageManager": "pnpm@12.31.0",
   "engines": {
     "node": ">=24.22.1 <27"
   },
