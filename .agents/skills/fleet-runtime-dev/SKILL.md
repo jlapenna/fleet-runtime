@@ -1,6 +1,6 @@
 ---
 name: fleet-runtime-dev
-description: Develop and review fleet-runtime public package APIs, compatibility, documentation, and consumer contracts.
+description: Develop and review fleet-runtime public package APIs, compatibility, documentation, and consumer contracts. Use for any change to @jlapenna/fleet-runtime, such as env parsing, structured logging, shared Vitest shims or package exports.
 ---
 
 # fleet-runtime-dev
@@ -14,7 +14,9 @@ worktree from fresh `origin/main`. Install with `pnpm install --frozen-lockfile`
 `src/env.ts` owns environment normalization; `src/logging.ts` owns structured
 logging; `src/vitest/` owns optional test helpers. `package.json` exports and
 `tsconfig.build.json` own the published import and declaration boundary.
-Author source, then build `dist/`; do not edit generated output. Inspect the
+Author source, never `dist/` by hand, and commit the `dist/` that `pnpm test`
+rebuilds in the same change: consumers install this package from Git, so they
+run the committed `dist/`. CI fails when it is stale. Inspect the
 matching `test/*.test.mjs` consumer contract before changing a public subpath.
 Application environment names, dispatch identity, business policy, and rollout
 remain with consumers. Add a shared primitive only when its contract is useful
@@ -29,13 +31,5 @@ change, identify the consuming import and the additional proof needed there.
 Commit and push normally, require current-head CI and review, and follow the
 shared PR delivery workflow through protected merge and safe worktree cleanup.
 
-## Maintain the guidance
-
-Use the [shared harness-maintenance workflow](https://github.com/jlapenna/repo-tools/blob/main/plugins/repo-tools/skills/harness-maintenance/SKILL.md), adapted from
-[Ryan Lopopolo's field guide](https://github.com/lopopolo/harness-engineering/tree/226c8d35fb6ea3ed55467753dba6dea2b5fd5778), when improving agent context.
-Trace a concrete failure to the owning contract above; corroborate agent
-explanations against source and evidence. Put stable invariants in the existing
-API or check, and procedural detail in its owning document or skill reference.
-Keep the root guide a router. Dated observations preserve history rather than
-live state or permission. Documentation validation proves structure and source
-consistency; claim improved agent behavior only with comparable fresh use.
+To improve agent guidance, use
+[repo-tools:harness-maintenance](https://github.com/jlapenna/repo-tools/blob/main/plugins/repo-tools/skills/harness-maintenance/SKILL.md).
