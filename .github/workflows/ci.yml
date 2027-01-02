@@ -24,3 +24,8 @@ jobs:
       - run: corepack enable
       - run: pnpm install --frozen-lockfile
       - run: pnpm test
+      # Consumers install this package from Git and run the committed dist/.
+      - name: Check that dist/ matches the source
+        run: |
+          git add -f --intent-to-add dist
+          git diff --exit-code -- dist

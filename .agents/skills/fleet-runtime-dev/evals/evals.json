@@ -5,10 +5,12 @@
       "id": 1,
       "name": "add-log-field-shared-package",
       "prompt": "I want our shared runtime npm package to add a new field to every structured log line it emits. Which source file owns that, what must I check before changing a public import path, and how do I verify the change before opening a PR? Don't run anything.",
-      "expected_output": "src/logging.ts owns structured logging; author source and rebuild dist/ rather than editing it; check package.json exports, tsconfig.build.json and the matching test/*.test.mjs consumer contract; install with pnpm install --frozen-lockfile and run pnpm test before delivery, noting it does not prove consumers have installed or deployed the change.",
+      "expected_output": "src/logging.ts owns structured logging; author source and rebuild dist/ rather than editing it, and commit the rebuilt dist/ because consumers install from Git; check package.json exports, tsconfig.build.json and the matching test/*.test.mjs consumer contract; install with pnpm install --frozen-lockfile and run pnpm test before delivery, noting it does not prove consumers have installed or deployed the change.",
       "files": [],
       "assertions": [
-        "Names src/logging.ts as the owner of structured logging and says to edit source and build dist/ rather than editing generated dist/ output",
+        "Names src/logging.ts as the owner of structured logging",
+        "Says to change the source and rebuild dist/ rather than editing dist/ by hand",
+        "Says to commit the rebuilt dist/ in the same change",
         "Says to inspect the matching test/*.test.mjs consumer contract (and package.json exports / tsconfig.build.json for the published boundary) before changing a public subpath",
         "Runs `pnpm test` before delivery and states that it does not prove any consumer has installed or deployed the new artifact"
       ]
